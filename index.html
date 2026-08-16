@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>オーケストラ練習プレイヤー</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Google+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  
+  <!-- SoundFont Player for Realistic Instrument Audio -->
+  <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
+
+  <style>
+    :root {
+      --google-blue: #1a73e8;
+      --google-red: #ea4335;
+      --google-yellow: #fbbc04;
+      --google-green: #34a853;
+      --google-blue-hover: #1557b0;
+    }
+    body {
+      font-family: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8f9fa;
+      color: #1f1f1f;
+      user-select: none;
+    }
+    .material-symbol {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+    .m3-surface {
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 1px 4px 0 rgba(60,64,67,0.08), 0 4px 16px 4px rgba(60,64,67,0.04);
+    }
+    .m3-btn-primary {
+      background-color: var(--google-blue);
+      color: #ffffff;
+      border-radius: 100px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .m3-btn-primary:hover:not(:disabled) {
+      background-color: var(--google-blue-hover);
+      box-shadow: 0 2px 8px rgba(26,115,232,0.35);
+    }
+    .m3-btn-secondary {
+      background-color: #e9eef6;
+      color: #1f1f1f;
+      border-radius: 100px;
+      transition: all 0.2s ease;
+    }
+    .m3-btn-secondary:hover:not(:disabled) {
+      background-color: #dbe4f0;
+    }
+    
+    .btn-google-blue {
+      background-color: #e8f0fe;
+      color: #1a73e8;
+      border: 1px solid #aecbfa;
+    }
+    .btn-google-blue:hover:not(:disabled) {
+      background-color: #d2e3fc;
+    }
+    .btn-google-green {
+      background-color: #e6f4ea;
+      color: #137333;
+      border: 1px solid #a8dab5;
+    }
+    .btn-google-green:hover:not(:disabled) {
+      background-color: #ceead6;
+    }
+    .btn-google-red {
+      background-color: #fce8e6;
+      color: #c5221f;
+      border: 1px solid #fad2cf;
+    }
+    .btn-google-red:hover:not(:disabled) {
+      background-color: #fad2cf;
+    }
+
+    .google-bar-gradient {
+      background: linear-gradient(90deg, #4285F4 0%, #EA4335 33%, #FBBC05 66%, #34A853 100%);
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #475569;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: var(--google-blue);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    .timeline-scroll-container::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    .timeline-scroll-container::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 6px;
+    }
+    .timeline-scroll-container::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 6px;
+    }
+    .timeline-scroll-container::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 flex justify-center items-start pb-20">
+
+  <div class="w-full max-w-[1600px] space-y-4 md:space-y-6 mx-auto">
+    
+    <!-- Top Bar Header -->
+    <header class="flex items-center justify-between px-2">
+      <div class="flex items-center space-x-3 md:space-x-4">
+        <div class="relative w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-white shadow-md p-0.5 flex items-center justify-center overflow-hidden border border-gray-100">
+          <div class="absolute inset-0 google-bar-gradient opacity-15"></div>
+          <div class="relative flex items-center justify-center">
+            <span class="material-symbol text-2xl md:text-3xl font-bold" style="color: #4285F4;">music_note</span>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-3xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
+            <span>オーケストラ練習プレイヤー</span>
+            <div class="flex space-x-1.5 ml-1 md:ml-2 scale-90">
+              <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full" style="background-color: #4285F4;"></span>
+              <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full" style="background-color: #EA4335;"></span>
+              <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full" style="background-color: #FBBC05;"></span>
+              <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full" style="background-color: #34A853;"></span>
+            </div>
+          </h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 md:gap-3">
+        <div id="soundEngineBadge" class="px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200 hidden md:flex items-center gap-2 shadow-sm">
+          <span class="material-symbol text-base md:text-lg text-blue-600">music_note</span>
+          <span id="soundEngineText">HQ音源: 待機中</span>
+        </div>
+        <div id="statusBadge" class="px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-semibold rounded-full bg-gray-200 text-gray-700 flex items-center gap-2 shadow-sm">
+          <span id="statusDot" class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-gray-400"></span>
+          <span id="statusText">準備完了</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid Container (Left / Right Layout) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      
+      <!-- Left Column: Controls & File Drop Area -->
+      <div class="lg:col-span-5 space-y-4">
+        
+        <!-- File Drop Zone Card -->
+        <div id="dropZone" class="m3-surface p-6 border-2 border-dashed border-blue-300 hover:border-blue-500 cursor-pointer transition-all duration-200 text-center group relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1.5 google-bar-gradient opacity-80"></div>
+          <input type="file" id="fileInput" accept=".mid,.midi" class="hidden">
+          <div class="flex flex-col items-center justify-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 group-hover:bg-blue-100 text-blue-600 flex items-center justify-center transition shadow-sm border border-blue-100">
+              <span class="material-symbol text-3xl" style="color: #4285F4;">upload_file</span>
+            </div>
+            <div class="text-base font-bold text-gray-800">MIDIファイルをドラッグ＆ドロップ<br>または クリックして選択</div>
+            <p class="text-xs text-gray-500">.mid, .midi 対応</p>
+          </div>
+        </div>
+
+        <div class="m3-surface p-5 space-y-5">
+          <!-- Track Title & Meta Info -->
+          <div class="border-b border-gray-100 pb-3 space-y-3">
+            <div>
+              <div id="songTitle" class="text-lg font-bold text-gray-900 truncate">ファイル未読み込み</div>
+              <div id="songMeta" class="text-xs text-gray-500 mt-0.5">トラック数: --</div>
+            </div>
+            
+            <!-- Quick action buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="quickPartOnly" class="btn-google-blue px-3 py-1.5 text-xs font-bold rounded-full flex items-center gap-1 transition disabled:opacity-40" disabled title="Myパート（指定パート）のみソロ再生">
+                <span class="material-symbol text-base" style="color:#1a73e8;">person</span> Myパートのみ
+              </button>
+              <button id="quickMinusOne" class="btn-google-green px-3 py-1.5 text-xs font-bold rounded-full flex items-center gap-1 transition disabled:opacity-40" disabled title="Myパートのみをミュートして演奏合わせ">
+                <span class="material-symbol text-base" style="color:#137333;">group</span> マイナスワン
+              </button>
+              <button id="quickReset" class="btn-google-red px-3 py-1.5 text-xs font-bold rounded-full flex items-center gap-1 transition disabled:opacity-40" disabled title="ミュート・ソロ・音量を初期設定(30%)にリセット">
+                <span class="material-symbol text-base" style="color:#c5221f;">restart_alt</span> 全リセット
+              </button>
+            </div>
+          </div>
+
+          <!-- Playback Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="relative w-full flex items-center">
+              <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1" class="w-full cursor-pointer">
+            </div>
+            <div class="flex justify-between text-sm text-gray-700 font-mono font-bold px-1">
+              <span id="currentTimeDisplay" class="text-blue-700">00:00</span>
+              <span id="durationDisplay">00:00</span>
+            </div>
+          </div>
+
+          <!-- Primary Play/Stop Buttons -->
+          <div class="flex items-center space-x-3 pt-1">
+            <button id="btnPlay" class="m3-btn-primary px-6 py-3 text-base font-bold flex items-center justify-center gap-2 shadow-sm disabled:opacity-40 flex-1" disabled>
+              <span class="material-symbol text-2xl" id="playIcon">play_arrow</span>
+              <span id="playText">再生</span>
+            </button>
+            <button id="btnStop" class="m3-btn-secondary px-5 py-3 text-base font-bold flex items-center justify-center gap-2 disabled:opacity-40" disabled>
+              <span class="material-symbol text-2xl" style="color: var(--google-red);">stop</span> 停止
+            </button>
+          </div>
+
+          <!-- Audio Mode & Speed Controls -->
+          <div class="space-y-3 pt-2 border-t border-gray-100">
+            <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+              <span class="text-xs text-gray-700 font-bold">音源モード:</span>
+              <select id="soundEngineSelect" class="text-xs font-bold bg-transparent text-blue-700 outline-none cursor-pointer">
+                <option value="soundfont">HQ サンプリング音源</option>
+                <option value="synth">WebAudio シンセ音</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+              <span class="text-xs text-gray-700 font-bold">再生速度:</span>
+              <div class="flex items-center space-x-2">
+                <input type="range" id="tempoSlider" min="40" max="180" step="5" value="100" class="w-24 md:w-32">
+                <span id="tempoVal" class="text-xs font-mono font-bold text-blue-700 w-10 text-right">100%</span>
+              </div>
+            </div>
+
+            <!-- Loop Controls -->
+            <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+              <div class="flex items-center space-x-1.5">
+                <button id="btnSetA" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white shadow-sm border border-gray-200 hover:bg-gray-100 text-gray-700">Set A</button>
+                <button id="btnSetB" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white shadow-sm border border-gray-200 hover:bg-gray-100 text-gray-700">Set B</button>
+                <button id="btnClearLoop" class="p-1 text-red-500 hover:bg-red-50 rounded-full" title="ループ解除">
+                  <span class="material-symbol text-base">close</span>
+                </button>
+              </div>
+              <span id="loopStatus" class="text-xs text-gray-700 font-mono font-bold bg-white px-2 py-1 rounded-lg border border-gray-200 shadow-sm">Loop: Off</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Right Column: Multitrack DAW View -->
+      <div class="lg:col-span-7 space-y-4">
+        
+        <div class="m3-surface p-4 md:p-5 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <span class="material-symbol text-xl text-blue-600">tune</span>
+              <span class="text-sm md:text-base font-bold text-gray-800">全パート操作 ＆ タイムライン（音長バー）</span>
+            </div>
+            <span class="text-xs text-gray-500 hidden sm:inline">赤線: 再生位置（クリックでシーク）</span>
+          </div>
+
+          <!-- Integrated DAW Scroll Container -->
+          <div class="relative w-full h-[1080px] bg-slate-900 rounded-2xl overflow-y-auto timeline-scroll-container border border-slate-800 shadow-inner flex flex-col">
+            
+            <div class="flex flex-row relative min-h-full w-full">
+              
+              <!-- Left Pane: Track Control Cards Panel -->
+              <div id="trackList" class="w-[280px] sm:w-[320px] md:w-[360px] flex-shrink-0 bg-slate-800/90 border-r border-slate-700/80 z-20 flex flex-col">
+                <div class="text-center py-20 text-sm text-gray-400 p-4">
+                  MIDIファイルを読み込むと<br>ここに各パートの操作パネルが表示されます
+                </div>
+              </div>
+
+              <!-- Right Pane: Multitrack Timeline Canvas -->
+              <div class="flex-1 relative overflow-hidden bg-slate-900 z-10">
+                <canvas id="timelineCanvas" class="w-full cursor-pointer block"></canvas>
+                
+                <!-- Red Playhead Indicator Line -->
+                <div class="absolute top-0 bottom-0 left-1/3 w-0.5 bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.9)] pointer-events-none z-30">
+                  <div class="absolute top-2 left-1/2 -translate-x-1/2 text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded shadow pointer-events-none">
+                    PLAYHEAD
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    const GM_INSTRUMENTS = [
+      "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano", "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavi",
+      "Celesta", "Glockenspiel", "Music Box", "Vibraphone", "Marimba", "Xylophone", "Tubular Bells", "Dulcimer",
+      "Drawbar Organ", "Percussive Organ", "Rock Organ", "Church Organ", "Reed Organ", "Accordion", "Harmonica", "Tango Accordion",
+      "Acoustic Guitar (nylon)", "Acoustic Guitar (steel)", "Electric Guitar (jazz)", "Electric Guitar (clean)", "Electric Guitar (muted)", "Overdriven Guitar", "Distortion Guitar", "Guitar harmonics",
+      "Acoustic Bass", "Electric Bass (finger)", "Electric Bass (pick)", "Fretless Bass", "Slap Bass 1", "Slap Bass 2", "Synth Bass 1", "Synth Bass 2",
+      "Violin", "Viola", "Cello", "Contrabass", "Tremolo Strings", "Pizzicato Strings", "Orchestral Harp", "Timpani",
+      "String Ensemble 1", "String Ensemble 2", "SynthStrings 1", "SynthStrings 2", "Choir Aahs", "Voice Oohs", "Synth Voice", "Orchestra Hit",
+      "Trumpet", "Trombone", "Tuba", "Muted Trumpet", "French Horn", "Brass Section", "SynthBrass 1", "SynthBrass 2",
+      "Soprano Sax", "Alto Sax", "Tenor Sax", "Baritone Sax", "Oboe", "English Horn", "Bassoon", "Clarinet",
+      "Piccolo", "Flute", "Recorder", "Pan Flute", "Blown Bottle", "Shakuhachi", "Whistle", "Ocarina",
+      "Lead 1 (square)", "Lead 2 (sawtooth)", "Lead 3 (calliope)", "Lead 4 (chiff)", "Lead 5 (charang)", "Lead 6 (voice)", "Lead 7 (fifths)", "Lead 8 (bass+lead)",
+      "Pad 1 (new age)", "Pad 2 (warm)", "Pad 3 (polysynth)", "Pad 4 (choir)", "Pad 5 (bowed)", "Pad 6 (metallic)", "Pad 7 (halo)", "Pad 8 (sweep)",
+      "FX 1 (rain)", "FX 2 (soundtrack)", "FX 3 (crystal)", "FX 4 (atmosphere)", "FX 5 (brightness)", "FX 6 (goblins)", "FX 7 (echoes)", "FX 8 (sci-fi)",
+      "Sitar", "Banjo", "Shamisen", "Koto", "Kalimba", "Bagpipe", "Fiddle", "Shanai", "Tinkle Bell", "Agogo", "Steel Drums", "Woodblock", "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal",
+      "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot"
+    ];
+
+    const SOUNDFONT_NAMES = [
+      "acoustic_grand_piano", "bright_acoustic_piano", "electric_grand_piano", "honkytonk_piano", "electric_piano_1", "electric_piano_2", "harpsichord", "clavinet",
+      "celesta", "glockenspiel", "music_box", "vibraphone", "marimba", "xylophone", "tubular_bells", "dulcimer",
+      "drawbar_organ", "percussive_organ", "rock_organ", "church_organ", "reed_organ", "accordion", "harmonica", "tango_accordion",
+      "acoustic_guitar_nylon", "acoustic_guitar_steel", "electric_guitar_jazz", "electric_guitar_clean", "electric_guitar_muted", "overdriven_guitar", "distortion_guitar", "guitar_harmonics",
+      "acoustic_bass", "electric_bass_finger", "electric_bass_pick", "fretless_bass", "slap_bass_1", "slap_bass_2", "synth_bass_1", "synth_bass_2",
+      "violin", "viola", "cello", "contrabass", "tremolo_strings", "pizzicato_strings", "orchestral_harp", "timpani",
+      "string_ensemble_1", "string_ensemble_2", "synth_strings_1", "synth_strings_2", "choir_aahs", "voice_oohs", "synth_voice", "orchestra_hit",
+      "trumpet", "trombone", "tuba", "muted_trumpet", "french_horn", "brass_section", "synth_brass_1", "synth_brass_2", "soprano_sax", "alto_sax", "tenor_sax", "baritone_sax", "oboe", "english_horn", "bassoon", "clarinet",
+      "piccolo", "flute", "recorder", "pan_flute", "blown_bottle", "shakuhachi", "whistle", "ocarina"
+    ];
+
+    const ORCH_PART_TYPES = {
+      vn1:      { key: 'vn1', label: '1st Violin', hex: '#ef4444' },
+      vn2:      { key: 'vn2', label: '2nd Violin', hex: '#f59e0b' },
+      vn:       { key: 'vn',  label: 'Violin', hex: '#f43f5e' },
+      va:       { key: 'va',  label: 'Viola', hex: '#3b82f6' },
+      vc:       { key: 'vc',  label: 'Cello', hex: '#6366f1' },
+      cb:       { key: 'cb',  label: 'Contrabass', hex: '#10b981' },
+      flute:    { key: 'flute', label: 'Flute/Picc', hex: '#14b8a6' },
+      oboe:     { key: 'oboe', label: 'Oboe/EH', hex: '#06b6d4' },
+      clarinet: { key: 'clarinet', label: 'Clarinet', hex: '#0ea5e9' },
+      bassoon:  { key: 'bassoon', label: 'Bassoon(Fg)', hex: '#eab308' },
+      horn:     { key: 'horn', label: 'Horn(Hr)', hex: '#f97316' },
+      trumpet:  { key: 'trumpet', label: 'Trumpet(Tp)', hex: '#d97706' },
+      trombone: { key: 'trombone', label: 'Trombone(Tb)', hex: '#ea580c' },
+      tuba:     { key: 'tuba', label: 'Tuba/Euph', hex: '#78716c' },
+      timpani:  { key: 'timpani', label: 'Timpani/Perc', hex: '#a855f7' },
+      harp:     { key: 'harp', label: 'Harp/Piano', hex: '#d946ef' },
+      other:    { key: 'other', label: 'Other', hex: '#8b5cf6' }
+    };
+
+    let audioCtx = null;
+    let masterGain = null;
+    let parsedParts = [];
+    let timeMap = [];
+    let isPlaying = false;
+    let startTime = 0;
+    let pauseOffset = 0;
+    let totalDuration = 0;
+    let timerId = null;
+    let loopA = null;
+    let loopB = null;
+
+    let activeAudioNodes = [];
+    let lastScheduledTickTime = 0;
+    let animFrameId = null;
+
+    let loadedSoundfonts = {};
+    let loadingSoundfonts = {};
+    let soundEngineMode = "soundfont";
+    let loadedFileName = "";
+
+    const LANE_HEIGHT = 45; // 各パート行の縦サイズを45pxに設定
+
+    const canvas = document.getElementById('timelineCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnStop = document.getElementById('btnStop');
+    const playIcon = document.getElementById('playIcon');
+    const playText = document.getElementById('playText');
+    const progressBar = document.getElementById('progressBar');
+    const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+    const durationDisplay = document.getElementById('durationDisplay');
+    const songTitle = document.getElementById('songTitle');
+    const songMeta = document.getElementById('songMeta');
+    const trackList = document.getElementById('trackList');
+    const tempoSlider = document.getElementById('tempoSlider');
+    const tempoVal = document.getElementById('tempoVal');
+    const statusText = document.getElementById('statusText');
+    const statusDot = document.getElementById('statusDot');
+    const soundEngineSelect = document.getElementById('soundEngineSelect');
+    const soundEngineText = document.getElementById('soundEngineText');
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    async function loadSoundfontForProgram(program) {
+      if (loadedSoundfonts[program]) return loadedSoundfonts[program];
+      if (loadingSoundfonts[program]) return loadingSoundfonts[program];
+
+      const instrumentSlug = SOUNDFONT_NAMES[program] || "acoustic_grand_piano";
+
+      if (typeof Soundfont === "undefined") return null;
+
+      soundEngineText.textContent = `HQ音源: ロード中 (${GM_INSTRUMENTS[program] || instrumentSlug})...`;
+
+      loadingSoundfonts[program] = Soundfont.instrument(audioCtx, instrumentSlug, {
+        soundfont: 'MusyngKite',
+        destination: masterGain
+      }).then(inst => {
+        loadedSoundfonts[program] = inst;
+        delete loadingSoundfonts[program];
+        soundEngineText.textContent = `HQ音源: 準備完了 (${Object.keys(loadedSoundfonts).length}種読込済)`;
+        return inst;
+      }).catch(err => {
+        delete loadingSoundfonts[program];
+        soundEngineText.textContent = `WebAudio合成音モード`;
+        return null;
+      });
+
+      return loadingSoundfonts[program];
+    }
+
+    async function preloadRequiredSoundfonts() {
+      if (soundEngineMode !== "soundfont") return;
+      initAudio();
+      const programsToLoad = [...new Set(parsedParts.map(p => p.program))];
+      await Promise.all(programsToLoad.map(prog => loadSoundfontForProgram(prog)));
+    }
+
+    function stopAllActiveNodes() {
+      activeAudioNodes.forEach(item => {
+        try {
+          if (item.gain) {
+            item.gain.gain.cancelScheduledValues(0);
+            item.gain.gain.setValueAtTime(0, audioCtx ? audioCtx.currentTime : 0);
+          }
+          if (item.osc) {
+            item.osc.stop();
+            item.osc.disconnect();
+          }
+          if (item.osc2) {
+            item.osc2.stop();
+            item.osc2.disconnect();
+          }
+          if (item.filter) {
+            item.filter.disconnect();
+          }
+          if (item.sfAudioNode && item.sfAudioNode.stop) {
+            item.sfAudioNode.stop();
+          }
+        } catch (e) {}
+      });
+      activeAudioNodes = [];
+    }
+
+    function playNote(noteNumber, velocity, durationSec, scheduledTime, program, partVolume) {
+      if (!audioCtx || durationSec <= 0) return;
+
+      const effectiveVolume = partVolume * (velocity / 127);
+      if (effectiveVolume <= 0) return;
+
+      const sfInst = loadedSoundfonts[program];
+
+      if (soundEngineMode === "soundfont" && sfInst) {
+        try {
+          const audioNode = sfInst.play(noteNumber, scheduledTime, {
+            duration: durationSec,
+            gain: effectiveVolume * 1.2
+          });
+          if (audioNode) {
+            const item = { sfAudioNode: audioNode };
+            activeAudioNodes.push(item);
+            setTimeout(() => {
+              const idx = activeAudioNodes.indexOf(item);
+              if (idx !== -1) activeAudioNodes.splice(idx, 1);
+            }, (durationSec + 0.5) * 1000);
+          }
+          return;
+        } catch (e) {}
+      }
+
+      playSynthNote(noteNumber, velocity, durationSec, scheduledTime, program, partVolume);
+    }
+
+    function playSynthNote(noteNumber, velocity, durationSec, scheduledTime, program, partVolume) {
+      if (!audioCtx || durationSec <= 0) return;
+
+      const effectiveVolume = partVolume * (velocity / 127);
+      if (effectiveVolume <= 0) return;
+
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      const freq = 440 * Math.pow(2, (noteNumber - 69) / 12);
+      osc.frequency.setValueAtTime(freq, scheduledTime);
+      osc2.frequency.setValueAtTime(freq * 1.002, scheduledTime);
+
+      if (program >= 40 && program <= 51) {
+        osc.type = "sawtooth";
+        osc2.type = "sawtooth";
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(Math.min(3500, freq * 4), scheduledTime);
+      } else {
+        osc.type = "triangle";
+        osc2.type = "sine";
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(4000, scheduledTime);
+      }
+
+      const baseGain = effectiveVolume * 0.22;
+      const attack = 0.03;
+      const release = 0.08;
+
+      gain.gain.setValueAtTime(0, scheduledTime);
+      gain.gain.linearRampToValueAtTime(baseGain, scheduledTime + attack);
+      gain.gain.setValueAtTime(baseGain, scheduledTime + Math.max(attack, durationSec - release));
+      gain.gain.linearRampToValueAtTime(0, scheduledTime + durationSec);
+
+      osc.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+
+      osc.start(scheduledTime);
+      osc2.start(scheduledTime);
+      const stopTime = scheduledTime + durationSec + 0.1;
+      osc.stop(stopTime);
+      osc2.stop(stopTime);
+
+      const nodeObj = { osc, osc2, gain, filter };
+      activeAudioNodes.push(nodeObj);
+
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          osc2.disconnect();
+          gain.disconnect();
+          filter.disconnect();
+        } catch(e) {}
+        const idx = activeAudioNodes.indexOf(nodeObj);
+        if (idx !== -1) activeAudioNodes.splice(idx, 1);
+      };
+    }
+
+    function decodeText(bytes) {
+      let str = "";
+      try {
+        const sjisStr = new TextDecoder('shift-jis').decode(bytes);
+        if (!sjisStr.includes('\uFFFD')) str = sjisStr;
+        else str = new TextDecoder('utf-8').decode(bytes);
+      } catch (e) {
+        str = new TextDecoder('utf-8').decode(bytes);
+      }
+      return str.replace(/[\x00-\x1F\x7F]/g, '').trim();
+    }
+
+    function parseMidi(arrayBuffer) {
+      const data = new Uint8Array(arrayBuffer);
+      let pos = 0;
+
+      function readString(len) {
+        let str = "";
+        for (let i = 0; i < len; i++) {
+          if (pos < data.length) str += String.fromCharCode(data[pos++]);
+        }
+        return str;
+      }
+
+      function readInt32() {
+        if (pos + 4 > data.length) return 0;
+        const val = ((data[pos] & 0xFF) << 24) | ((data[pos+1] & 0xFF) << 16) | ((data[pos+2] & 0xFF) << 8) | (data[pos+3] & 0xFF);
+        pos += 4;
+        return val >>> 0;
+      }
+
+      function readInt16() {
+        if (pos + 2 > data.length) return 0;
+        const val = ((data[pos] & 0xFF) << 8) | (data[pos+1] & 0xFF);
+        pos += 2;
+        return val;
+      }
+
+      function readVarLen() {
+        let result = 0, b;
+        let count = 0;
+        do {
+          if (pos >= data.length) break;
+          b = data[pos++];
+          result = (result << 7) | (b & 0x7F);
+          count++;
+        } while ((b & 0x80) && count < 4);
+        return result;
+      }
+
+      if (readString(4) !== "MThd") throw new Error("無効なMIDIファイル形式です");
+      const headerSize = readInt32();
+      const format = readInt16();
+      const numTracks = readInt16();
+      let division = readInt16();
+
+      if (division & 0x8000) {
+        const framesPerSec = -(division >> 8);
+        const ticksPerFrame = division & 0xFF;
+        division = (framesPerSec || 25) * (ticksPerFrame || 40);
+      }
+      if (!division || division <= 0) division = 480;
+
+      if (headerSize > 6) pos += (headerSize - 6);
+
+      const tracks = [];
+
+      for (let i = 0; i < numTracks; i++) {
+        if (pos >= data.length) break;
+        const chunkType = readString(4);
+        const chunkSize = readInt32();
+        if (chunkType !== "MTrk") { 
+          pos += chunkSize; 
+          continue; 
+        }
+
+        const trackEnd = Math.min(pos + chunkSize, data.length);
+        const events = [];
+        let ticks = 0;
+        let lastStatus = 0;
+        let trackName = "";
+
+        while (pos < trackEnd) {
+          const deltaTime = readVarLen();
+          ticks += deltaTime;
+          if (pos >= trackEnd) break;
+
+          let status = data[pos];
+
+          if (status === 0xFF) {
+            pos++;
+            if (pos >= trackEnd) break;
+            const metaType = data[pos++];
+            const len = readVarLen();
+            const metaData = data.subarray(pos, Math.min(pos + len, trackEnd));
+            pos += len;
+
+            if (metaType === 0x03 || metaType === 0x04) {
+              const text = decodeText(metaData);
+              if (text) trackName = text;
+            } else if (metaType === 0x01 && !trackName && i === 0) {
+              const text = decodeText(metaData);
+              if (text) trackName = text;
+            } else if (metaType === 0x51 && metaData.length >= 3) {
+              const tempoMicro = (metaData[0] << 16) | (metaData[1] << 8) | metaData[2];
+              events.push({ ticks, type: "tempo", tempo: tempoMicro });
+            }
+            lastStatus = 0;
+            continue;
+          }
+
+          if (status === 0xF0 || status === 0xF7) {
+            pos++;
+            const len = readVarLen();
+            pos += len;
+            lastStatus = 0;
+            continue;
+          }
+
+          if (status < 0x80) {
+            if (!lastStatus) { pos++; continue; }
+            status = lastStatus;
+          } else {
+            pos++;
+            lastStatus = status;
+          }
+
+          const type = status & 0xF0;
+          const channel = status & 0x0F;
+
+          if (type === 0x90) {
+            if (pos + 1 >= trackEnd) break;
+            const note = data[pos++];
+            const vel = data[pos++];
+            events.push({ ticks, type: vel > 0 ? "noteOn" : "noteOff", note, vel, channel });
+          } else if (type === 0x80) {
+            if (pos + 1 >= trackEnd) break;
+            const note = data[pos++];
+            const vel = data[pos++];
+            events.push({ ticks, type: "noteOff", note, vel, channel });
+          } else if (type === 0xC0) {
+            if (pos >= trackEnd) break;
+            const program = data[pos++];
+            events.push({ ticks, type: "program", program, channel });
+          } else if (type === 0xA0 || type === 0xB0 || type === 0xE0) {
+            pos += 2;
+          } else if (type === 0xD0) {
+            pos += 1;
+          }
+        }
+
+        tracks.push({ trackName, events });
+      }
+
+      return { format, division, tracks };
+    }
+
+    function cleanPartName(rawTrackName, program, trackIndex, detectedTitle, fileName) {
+      const defaultName = GM_INSTRUMENTS[program] || `Part ${trackIndex + 1}`;
+      if (!rawTrackName) return defaultName;
+      
+      let name = rawTrackName.trim();
+      name = name.replace(/^.*[\\\/]/, '').replace(/\.(mid|midi)$/i, '').trim();
+      
+      if (detectedTitle && detectedTitle.length > 1) {
+        try {
+          const escapedTitle = detectedTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          name = name.replace(new RegExp(escapedTitle, 'gi'), '').trim();
+        } catch (e) {}
+      }
+      if (fileName) {
+        try {
+          const baseFileName = fileName.replace(/\.(mid|midi)$/i, '').trim();
+          if (baseFileName.length > 1) {
+            const escapedFile = baseFileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            name = name.replace(new RegExp(escapedFile, 'gi'), '').trim();
+          }
+        } catch (e) {}
+      }
+
+      name = name.replace(/^track\s*\d+\s*[:\-_]?\s*/i, '');
+      name = name.replace(/^[\d\s\-_:.]+\s*/, '');
+      name = name.replace(/^[\-_:\s]+|[\-_:\s]+$/g, '').trim();
+
+      if (!name || name.length === 0) return defaultName;
+      return name;
+    }
+
+    function detectOrchPart(partName, program, events = []) {
+      const name = (partName || '').toLowerCase();
+
+      if (program === 70 || name.includes('bassoon') || name.includes('fagott') || name.includes('バスーン') || name.includes('ファゴット') || name.includes('fg')) return ORCH_PART_TYPES.bassoon;
+
+      if (program === 73 || program === 72 || name.includes('flute') || name.includes('piccolo') || name.includes('フルート') || name.includes('ピッコロ')) return ORCH_PART_TYPES.flute;
+      if (program === 68 || program === 69 || name.includes('oboe') || name.includes('english horn') || name.includes('オーボエ') || name.includes('イングリッシュホルン')) return ORCH_PART_TYPES.oboe;
+      if (program === 71 || name.includes('clarinet') || name.includes('クラリネット') || name.includes('cl')) return ORCH_PART_TYPES.clarinet;
+      
+      if (program === 60 || name.includes('horn') || name.includes('ホルン') || name.includes('hr')) return ORCH_PART_TYPES.horn;
+      if (program === 56 || name.includes('trumpet') || name.includes('トランペット') || name.includes('tp')) return ORCH_PART_TYPES.trumpet;
+      if (program === 57 || name.includes('trombone') || name.includes('トロンボーン') || name.includes('tb')) return ORCH_PART_TYPES.trombone;
+      if (program === 58 || name.includes('tuba') || name.includes('チューバ') || name.includes('ユーフォ')) return ORCH_PART_TYPES.tuba;
+
+      if (program === 47 || name.includes('timpani') || name.includes('perc') || name.includes('ティンパニ') || name.includes('打楽器')) return ORCH_PART_TYPES.timpani;
+      if (program === 46 || program === 0 || name.includes('harp') || name.includes('piano') || name.includes('ハープ') || name.includes('ピアノ')) return ORCH_PART_TYPES.harp;
+
+      if (name.includes('vn1') || name.includes('vln1') || name.includes('1st v') || name.includes('1st violin') || name.includes('ヴァイオリン1') || name.includes('バイオリン1') || name.includes('vn 1')) return ORCH_PART_TYPES.vn1;
+      if (name.includes('vn2') || name.includes('vln2') || name.includes('2nd v') || name.includes('2nd violin') || name.includes('ヴァイオリン2') || name.includes('バイオリン2') || name.includes('vn 2')) return ORCH_PART_TYPES.vn2;
+      if (name.includes('viola') || name.includes('vla') || name.includes('va') || name.includes('ヴィオラ') || name.includes('ビオラ') || program === 41) return ORCH_PART_TYPES.va;
+      if (name.includes('cello') || name.includes('vc') || name.includes('チェロ') || program === 42) return ORCH_PART_TYPES.vc;
+      if (name.includes('contrabass') || name.includes('double bass') || name.includes('cb') || name.includes('コントラバス') || name.includes('bass') || program === 43) return ORCH_PART_TYPES.cb;
+
+      const isGenericString = (program >= 40 && program <= 51) || name.includes('string') || name.includes('str') || name.includes('violin') || name.includes('vn') || name.includes('弦');
+
+      if (isGenericString) {
+        if (events && events.length > 0) {
+          let pitchSum = 0;
+          events.forEach(e => { pitchSum += e.note; });
+          const avgPitch = pitchSum / events.length;
+
+          if (avgPitch >= 71) return ORCH_PART_TYPES.vn1;
+          if (avgPitch >= 64) return ORCH_PART_TYPES.vn2;
+          if (avgPitch >= 54) return ORCH_PART_TYPES.va;
+          if (avgPitch >= 42) return ORCH_PART_TYPES.vc;
+          return ORCH_PART_TYPES.cb;
+        }
+        return ORCH_PART_TYPES.vn;
+      }
+
+      return { ...ORCH_PART_TYPES.other, label: GM_INSTRUMENTS[program] || 'Other' };
+    }
+
+    function buildPartsAndTiming(parsedMidi) {
+      const division = parsedMidi.division || 480;
+      const tempoEvents = [];
+      const partGroups = {};
+
+      let maxTicksOverall = 0;
+
+      parsedMidi.tracks.forEach((track, trackIdx) => {
+        const channelPrograms = {};
+        const activeNotes = {};
+
+        track.events.forEach(ev => {
+          if (ev.ticks > maxTicksOverall) maxTicksOverall = ev.ticks;
+
+          if (ev.type === "tempo") {
+            tempoEvents.push({ ticks: ev.ticks, tempo: ev.tempo });
+            return;
+          }
+          const ch = ev.channel !== undefined ? ev.channel : 0;
+          const groupKey = `${trackIdx}_${ch}`;
+
+          if (!partGroups[groupKey]) {
+            partGroups[groupKey] = {
+              trackIdx, channel: ch, trackName: track.trackName, program: channelPrograms[ch] || 0, events: []
+            };
+          }
+
+          if (ev.type === "program") {
+            channelPrograms[ch] = ev.program;
+            partGroups[groupKey].program = ev.program;
+          } else if (ev.type === "noteOn") {
+            const noteKey = `${ch}_${ev.note}`;
+            if (activeNotes[noteKey]) {
+              const prevData = activeNotes[noteKey];
+              partGroups[groupKey].events.push({
+                startTicks: prevData.startTicks,
+                endTicks: ev.ticks,
+                note: ev.note,
+                vel: prevData.vel,
+                channel: ch
+              });
+            }
+            activeNotes[noteKey] = { startTicks: ev.ticks, vel: ev.vel };
+          } else if (ev.type === "noteOff") {
+            const noteKey = `${ch}_${ev.note}`;
+            if (activeNotes[noteKey]) {
+              const noteData = activeNotes[noteKey];
+              partGroups[groupKey].events.push({
+                startTicks: noteData.startTicks,
+                endTicks: ev.ticks,
+                note: noteData.note || ev.note,
+                vel: noteData.vel,
+                channel: ch
+              });
+              delete activeNotes[noteKey];
+            }
+          }
+        });
+
+        Object.keys(activeNotes).forEach(noteKey => {
+          const noteData = activeNotes[noteKey];
+          const [chStr, noteStr] = noteKey.split('_');
+          const chInt = parseInt(chStr);
+          const groupKey = `${trackIdx}_${chInt}`;
+          if (partGroups[groupKey]) {
+            partGroups[groupKey].events.push({
+              startTicks: noteData.startTicks,
+              endTicks: Math.max(noteData.startTicks + division, maxTicksOverall),
+              note: parseInt(noteStr),
+              vel: noteData.vel,
+              channel: chInt
+            });
+          }
+        });
+      });
+
+      parsedParts = [];
+      let partCounter = 1;
+
+      let detectedSongTitle = "";
+      if (parsedMidi.tracks.length > 0 && parsedMidi.tracks[0].trackName) {
+        detectedSongTitle = parsedMidi.tracks[0].trackName;
+      }
+
+      Object.values(partGroups).forEach(group => {
+        if (group.events.length > 0) {
+          const partName = cleanPartName(group.trackName, group.program, partCounter - 1, detectedSongTitle, loadedFileName);
+          const stringInfo = detectOrchPart(partName, group.program, group.events);
+
+          parsedParts.push({
+            id: partCounter++,
+            name: partName,
+            program: group.program,
+            channel: group.channel,
+            events: group.events,
+            stringPart: stringInfo,
+            isMyPart: stringInfo.key === 'va',
+            muted: false,
+            solo: false,
+            volume: 0.3
+          });
+        }
+      });
+
+      if (detectedSongTitle && detectedSongTitle !== loadedFileName) {
+        songTitle.textContent = `${detectedSongTitle} (${loadedFileName})`;
+      } else if (loadedFileName) {
+        songTitle.textContent = loadedFileName;
+      }
+
+      tempoEvents.sort((a, b) => a.ticks - b.ticks);
+      timeMap = [{ ticks: 0, time: 0, microSecPerQuarter: 500000 }];
+      
+      let curTime = 0, curTicks = 0, curUsPQ = 500000;
+      tempoEvents.forEach(ev => {
+        const deltaTicks = ev.ticks - curTicks;
+        curTime += (deltaTicks / division) * (curUsPQ / 1000000);
+        curTicks = ev.ticks;
+        curUsPQ = ev.tempo;
+        timeMap.push({ ticks: ev.ticks, time: curTime, microSecPerQuarter: curUsPQ });
+      });
+
+      totalDuration = 0;
+      parsedParts.forEach(part => {
+        part.events.forEach(note => {
+          note.startTime = ticksToSeconds(note.startTicks, division);
+          note.endTime = ticksToSeconds(note.endTicks, division);
+          if (note.endTime > totalDuration) totalDuration = note.endTime;
+        });
+        part.events.sort((a, b) => a.startTime - b.startTime);
+      });
+
+      if (!totalDuration || isNaN(totalDuration) || totalDuration < 0) totalDuration = 0;
+
+      return parsedParts;
+    }
+
+    function ticksToSeconds(ticks, division) {
+      let mapEntry = timeMap[0];
+      for (let i = timeMap.length - 1; i >= 0; i--) {
+        if (ticks >= timeMap[i].ticks) {
+          mapEntry = timeMap[i];
+          break;
+        }
+      }
+      const deltaTicks = ticks - mapEntry.ticks;
+      return mapEntry.time + (deltaTicks / division) * (mapEntry.microSecPerQuarter / 1000000);
+    }
+
+    function drawTimeline(currentTime) {
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth;
+
+      const calculatedHeight = Math.max(1080, parsedParts.length * LANE_HEIGHT);
+
+      if (canvas.width !== width * dpr || canvas.height !== calculatedHeight * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = calculatedHeight * dpr;
+        canvas.style.height = `${calculatedHeight}px`;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, calculatedHeight);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, calculatedHeight);
+
+      const pixelsPerSec = 90;
+      const playheadX = width / 3;
+
+      if (parsedParts.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '15px Google Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MIDIファイルを読み込むと 各パートの音長バーがここに表示されます', width / 2, calculatedHeight / 2);
+        ctx.restore();
+        return;
+      }
+
+      const windowStartSec = currentTime - (playheadX / pixelsPerSec);
+      const windowEndSec = currentTime + ((width - playheadX) / pixelsPerSec);
+      const hasSolo = parsedParts.some(p => p.solo);
+
+      parsedParts.forEach((part, idx) => {
+        const y = idx * LANE_HEIGHT;
+        const isMuted = part.muted || (hasSolo && !part.solo);
+
+        // Row background
+        ctx.fillStyle = idx % 2 === 0 ? '#1e293b' : '#0f172a';
+        ctx.fillRect(0, y, width, LANE_HEIGHT);
+
+        // Row border line
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y + LANE_HEIGHT);
+        ctx.lineTo(width, y + LANE_HEIGHT);
+        ctx.stroke();
+
+        const badgeHex = part.stringPart.hex || '#3b82f6';
+
+        // Draw flat sound duration bars (Slim line style, constant color)
+        if (!isMuted) {
+          const barHeight = 8; // Slim bar height
+          const barY = y + (LANE_HEIGHT - barHeight) / 2; // Centered vertically in lane
+
+          for (let i = 0; i < part.events.length; i++) {
+            const note = part.events[i];
+            if (note.startTime > windowEndSec) break; // 画面右端を超えたらループ即時中断（大幅軽量化）
+            if (note.endTime < windowStartSec) continue;
+
+            const startX = playheadX + (note.startTime - currentTime) * pixelsPerSec;
+            const noteW = Math.max(3, (note.endTime - note.startTime) * pixelsPerSec);
+
+            ctx.fillStyle = badgeHex;
+            ctx.globalAlpha = part.isMyPart ? 0.95 : 0.7;
+
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(startX, barY, noteW, barHeight, 4);
+            } else {
+              ctx.rect(startX, barY, noteW, barHeight);
+            }
+            ctx.fill();
+
+            if (part.isMyPart) {
+              ctx.strokeStyle = '#facc15';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+
+        ctx.globalAlpha = 1.0;
+      });
+
+      ctx.restore();
+    }
+
+    function renderTrackList() {
+      trackList.innerHTML = "";
+
+      if (parsedParts.length === 0) {
+        trackList.innerHTML = '<div class="text-center py-20 text-sm text-gray-400 p-4">MIDIファイルを読み込むと<br>ここに各パートの操作パネルが表示されます</div>';
+        return;
+      }
+
+      parsedParts.forEach((part, idx) => {
+        const card = document.createElement('div');
+        card.id = `part-card-${part.id}`;
+        card.style.height = `${LANE_HEIGHT}px`;
+        card.style.minHeight = `${LANE_HEIGHT}px`;
+        card.style.maxHeight = `${LANE_HEIGHT}px`;
+        card.className = `flex flex-col justify-center px-3 border-b border-slate-700/80 bg-slate-800/90 text-white relative transition-colors flex-shrink-0 ${part.isMyPart ? 'border-l-4 border-l-yellow-400 bg-slate-800' : ''}`;
+
+        const stringBadge = part.stringPart;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            
+            <!-- Left Info & Name -->
+            <div class="flex items-center space-x-2 min-w-0 flex-1">
+              <span class="text-xs font-mono font-bold text-slate-400 w-5 text-right flex-shrink-0">#${idx+1}</span>
+
+              <div class="flex flex-col min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span id="part-name-display-${part.id}" class="text-sm font-bold text-slate-100 hover:text-blue-400 cursor-pointer truncate underline decoration-dashed decoration-slate-500" title="クリックしてパート名を編集">${part.name}</span>
+                  
+                  <select class="part-type-select text-[11px] font-bold px-1.5 py-0.5 rounded border border-slate-600 bg-slate-900 text-slate-200 cursor-pointer flex-shrink-0" data-id="${part.id}">
+                    <option value="vn1" ${stringBadge.key === 'vn1' ? 'selected' : ''}>1st Vn</option>
+                    <option value="vn2" ${stringBadge.key === 'vn2' ? 'selected' : ''}>2nd Vn</option>
+                    <option value="vn" ${stringBadge.key === 'vn' ? 'selected' : ''}>Vn</option>
+                    <option value="va" ${stringBadge.key === 'va' ? 'selected' : ''}>Va</option>
+                    <option value="vc" ${stringBadge.key === 'vc' ? 'selected' : ''}>Vc</option>
+                    <option value="cb" ${stringBadge.key === 'cb' ? 'selected' : ''}>Cb</option>
+                    <option value="flute" ${stringBadge.key === 'flute' ? 'selected' : ''}>Fl</option>
+                    <option value="oboe" ${stringBadge.key === 'oboe' ? 'selected' : ''}>Ob</option>
+                    <option value="clarinet" ${stringBadge.key === 'clarinet' ? 'selected' : ''}>Cl</option>
+                    <option value="bassoon" ${stringBadge.key === 'bassoon' ? 'selected' : ''}>Fg</option>
+                    <option value="horn" ${stringBadge.key === 'horn' ? 'selected' : ''}>Hr</option>
+                    <option value="trumpet" ${stringBadge.key === 'trumpet' ? 'selected' : ''}>Tp</option>
+                    <option value="trombone" ${stringBadge.key === 'trombone' ? 'selected' : ''}>Tb</option>
+                    <option value="tuba" ${stringBadge.key === 'tuba' ? 'selected' : ''}>Tuba</option>
+                    <option value="timpani" ${stringBadge.key === 'timpani' ? 'selected' : ''}>Perc</option>
+                    <option value="harp" ${stringBadge.key === 'harp' ? 'selected' : ''}>Harp</option>
+                    <option value="other" ${stringBadge.key === 'other' ? 'selected' : ''}>Other</option>
+                  </select>
+                </div>
+
+                <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                  <button class="font-bold text-yellow-400 hover:underline toggle-mypart flex items-center gap-0.5" data-id="${part.id}">
+                    ${part.isMyPart ? '★ Myパート' : '☆ Myパート設定'}
+                  </button>
+                  <span class="text-slate-500 font-mono">Vol: <span id="vol-txt-${part.id}">${Math.round(part.volume * 100)}%</span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Controls (Vol slider, Mute, Solo) -->
+            <div class="flex items-center space-x-1.5 flex-shrink-0">
+              <input type="range" min="0" max="1" step="0.05" value="${part.volume}" class="w-16 md:w-20 part-vol accent-blue-500" data-id="${part.id}">
+
+              <button class="px-2 py-1 text-xs font-bold rounded transition ${part.muted ? 'bg-red-500 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'} part-mute" data-id="${part.id}">
+                M
+              </button>
+              <button class="px-2 py-1 text-xs font-bold rounded transition ${part.solo ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'} part-solo" data-id="${part.id}">
+                S
+              </button>
+            </div>
+
+          </div>
+        `;
+
+        trackList.appendChild(card);
+
+        const displayEl = document.getElementById(`part-name-display-${part.id}`);
+        if (displayEl) {
+          displayEl.onclick = () => {
+            const newName = prompt("パート名を入力してください:", part.name);
+            if (newName !== null && newName.trim() !== "") {
+              part.name = newName.trim();
+              const autoType = detectOrchPart(part.name, part.program);
+              if (autoType.key !== 'other') part.stringPart = autoType;
+              renderTrackList();
+              drawTimeline(pauseOffset);
+            }
+          };
+        }
+      });
+
+      document.querySelectorAll('.part-type-select').forEach(el => {
+        el.onchange = (e) => {
+          const id = parseInt(e.target.dataset.id);
+          const typeKey = e.target.value;
+          const p = parsedParts.find(x => x.id === id);
+          if (p && ORCH_PART_TYPES[typeKey]) {
+            p.stringPart = { ...ORCH_PART_TYPES[typeKey] };
+            renderTrackList();
+            drawTimeline(pauseOffset);
+          }
+        };
+      });
+
+      document.querySelectorAll('.part-vol').forEach(el => {
+        el.oninput = (e) => {
+          const id = parseInt(e.target.dataset.id);
+          const p = parsedParts.find(x => x.id === id);
+          if (p) {
+            p.volume = parseFloat(e.target.value);
+            const txt = document.getElementById(`vol-txt-${id}`);
+            if (txt) txt.textContent = `${Math.round(p.volume * 100)}%`;
+          }
+        };
+      });
+
+      document.querySelectorAll('.part-mute').forEach(el => {
+        el.onclick = (e) => {
+          const id = parseInt(e.target.dataset.id);
+          const p = parsedParts.find(x => x.id === id);
+          if (p) { p.muted = !p.muted; stopAllActiveNodes(); renderTrackList(); drawTimeline(pauseOffset); }
+        };
+      });
+
+      document.querySelectorAll('.part-solo').forEach(el => {
+        el.onclick = (e) => {
+          const id = parseInt(e.target.dataset.id);
+          const p = parsedParts.find(x => x.id === id);
+          if (p) { p.solo = !p.solo; stopAllActiveNodes(); renderTrackList(); drawTimeline(pauseOffset); }
+        };
+      });
+
+      document.querySelectorAll('.toggle-mypart').forEach(el => {
+        el.onclick = (e) => {
+          const id = parseInt(e.target.dataset.id);
+          const currentPart = parsedParts.find(p => p.id === id);
+          const wasMyPart = currentPart ? currentPart.isMyPart : false;
+
+          parsedParts.forEach(p => {
+            if (p.id === id) {
+              p.isMyPart = !wasMyPart;
+            } else {
+              p.isMyPart = false;
+            }
+          });
+
+          renderTrackList();
+          drawTimeline(pauseOffset);
+        };
+      });
+    }
+
+    function schedulePlayback() {
+      if (!isPlaying) return;
+
+      const tempoFactor = 100 / parseFloat(tempoSlider.value);
+      const currentTime = (audioCtx.currentTime - startTime) * (1 / tempoFactor);
+
+      if (loopB !== null && currentTime >= loopB && loopA !== null) {
+        seekTo(loopA);
+        return;
+      }
+
+      if (currentTime >= totalDuration) {
+        stopPlayback();
+        return;
+      }
+
+      const lookahead = 0.25;
+      const scheduleUpTo = currentTime + lookahead;
+      const hasSolo = parsedParts.some(p => p.solo);
+
+      parsedParts.forEach(part => {
+        if (part.muted) return;
+        if (hasSolo && !part.solo) return;
+
+        for (let i = 0; i < part.events.length; i++) {
+          const note = part.events[i];
+          if (note.startTime >= scheduleUpTo) break; // ソート済みの為、スケジューリング範囲を超えたら打ち切り
+          if (note.startTime >= lastScheduledTickTime) {
+            const timeOffset = (note.startTime - currentTime) * tempoFactor;
+            const scheduledAudioTime = audioCtx.currentTime + timeOffset;
+            const noteDuration = (note.endTime - note.startTime) * tempoFactor;
+
+            playNote(note.note, note.vel, noteDuration, scheduledAudioTime, part.program, part.volume);
+          }
+        }
+      });
+
+      lastScheduledTickTime = scheduleUpTo;
+    }
+
+    function renderLoop() {
+      if (!isPlaying) return;
+
+      const tempoFactor = 100 / parseFloat(tempoSlider.value);
+      const currentTime = (audioCtx.currentTime - startTime) * (1 / tempoFactor);
+
+      drawTimeline(currentTime);
+
+      if (totalDuration > 0) {
+        progressBar.value = (currentTime / totalDuration) * 100;
+      }
+      currentTimeDisplay.textContent = formatTime(currentTime);
+
+      animFrameId = requestAnimationFrame(renderLoop);
+    }
+
+    function startPlayback() {
+      if (isPlaying || !parsedParts.length) return;
+
+      initAudio();
+
+      isPlaying = true;
+      playIcon.textContent = "pause";
+      playText.textContent = "一時停止";
+      statusDot.className = "w-3 h-3 rounded-full bg-emerald-500 animate-pulse";
+      statusText.textContent = "演奏中";
+
+      const tempoFactor = 100 / parseFloat(tempoSlider.value);
+      startTime = audioCtx.currentTime - (pauseOffset * tempoFactor);
+      lastScheduledTickTime = pauseOffset;
+
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(schedulePlayback, 25);
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(renderLoop);
+    }
+
+    function pausePlayback() {
+      if (!isPlaying) return;
+
+      isPlaying = false;
+      playIcon.textContent = "play_arrow";
+      playText.textContent = "再生";
+      statusDot.className = "w-3 h-3 rounded-full bg-amber-500";
+      statusText.textContent = "一時停止中";
+
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+
+      if (audioCtx) {
+        const tempoFactor = 100 / parseFloat(tempoSlider.value);
+        pauseOffset = (audioCtx.currentTime - startTime) * (1 / tempoFactor);
+      }
+
+      stopAllActiveNodes();
+      updateActivePartsUI(pauseOffset);
+      drawTimeline(pauseOffset);
+    }
+
+    function stopPlayback() {
+      pausePlayback();
+      pauseOffset = 0;
+      progressBar.value = 0;
+      currentTimeDisplay.textContent = "00:00";
+      statusDot.className = "w-3 h-3 rounded-full bg-gray-400";
+      statusText.textContent = "停止中";
+      updateActivePartsUI(0);
+      drawTimeline(0);
+    }
+
+    function updateActivePartsUI(currentTime) {
+      // 音が鳴った時の動的な行色変更やイコライザー表示は無効化（静的表示を維持）
+      return;
+    }
+
+    function seekTo(seconds) {
+      const wasPlaying = isPlaying;
+      if (isPlaying) pausePlayback();
+      pauseOffset = Math.max(0, Math.min(seconds, totalDuration));
+      if (totalDuration > 0) {
+        progressBar.value = (pauseOffset / totalDuration) * 100;
+      }
+      currentTimeDisplay.textContent = formatTime(pauseOffset);
+      updateActivePartsUI(pauseOffset);
+      drawTimeline(pauseOffset);
+      if (wasPlaying) startPlayback();
+    }
+
+    function formatTime(sec) {
+      if (!sec || isNaN(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (totalDuration <= 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const playheadX = rect.width / 3;
+      const pixelsPerSec = 90;
+      const deltaSec = (clickX - playheadX) / pixelsPerSec;
+      seekTo(pauseOffset + deltaSec);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) loadFile(file);
+    });
+
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-blue-500', 'bg-blue-50/50'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-blue-500', 'bg-blue-50/50'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-blue-500', 'bg-blue-50/50');
+      if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+    });
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    async function loadFile(file) {
+      stopPlayback();
+      loadedFileName = file.name;
+      songTitle.textContent = file.name;
+      statusDot.className = "w-3 h-3 rounded-full bg-blue-500 animate-ping";
+      statusText.textContent = "解析中...";
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const midiData = parseMidi(e.target.result);
+          buildPartsAndTiming(midiData);
+
+          if (parsedParts.length === 0) {
+            throw new Error("演奏ノートが見つかりませんでした");
+          }
+
+          durationDisplay.textContent = formatTime(totalDuration);
+          songMeta.textContent = `トラック数: ${parsedParts.length}`;
+
+          renderTrackList();
+          drawTimeline(0);
+
+          btnPlay.disabled = false;
+          btnStop.disabled = false;
+          document.getElementById('quickPartOnly').disabled = false;
+          document.getElementById('quickMinusOne').disabled = false;
+          document.getElementById('quickReset').disabled = false;
+
+          statusDot.className = "w-3 h-3 rounded-full bg-emerald-500";
+          statusText.textContent = "準備完了";
+
+          await preloadRequiredSoundfonts();
+          renderTrackList();
+
+        } catch (err) {
+          console.error("MIDI Parse Error:", err);
+          statusDot.className = "w-3 h-3 rounded-full bg-red-500";
+          statusText.textContent = `解析エラー`;
+          songMeta.textContent = `エラー: ${err.message || '形式不適合'}`;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    btnPlay.onclick = () => { if (isPlaying) pausePlayback(); else startPlayback(); };
+    btnStop.onclick = stopPlayback;
+
+    progressBar.oninput = (e) => {
+      const targetSec = (parseFloat(e.target.value) / 100) * totalDuration;
+      seekTo(targetSec);
+    };
+
+    tempoSlider.oninput = (e) => {
+      tempoVal.textContent = `${e.target.value}%`;
+      if (isPlaying) {
+        const tempoFactor = 100 / parseFloat(e.target.value);
+        const currentSec = (audioCtx.currentTime - startTime) * (1 / tempoFactor);
+        startTime = audioCtx.currentTime - (currentSec * tempoFactor);
+      }
+    };
+
+    soundEngineSelect.onchange = (e) => {
+      soundEngineMode = e.target.value;
+      stopAllActiveNodes();
+      if (soundEngineMode === "soundfont") {
+        preloadRequiredSoundfonts().then(() => renderTrackList());
+      } else {
+        soundEngineText.textContent = "WebAudio シンセ音モード";
+      }
+    };
+
+    document.getElementById('quickPartOnly').onclick = () => {
+      parsedParts.forEach(p => { p.solo = p.isMyPart; p.muted = false; });
+      stopAllActiveNodes();
+      renderTrackList();
+    };
+
+    document.getElementById('quickMinusOne').onclick = () => {
+      parsedParts.forEach(p => { p.solo = false; p.muted = p.isMyPart; });
+      stopAllActiveNodes();
+      renderTrackList();
+    };
+
+    document.getElementById('quickReset').onclick = () => {
+      parsedParts.forEach(p => { p.solo = false; p.muted = false; p.volume = 0.3; });
+      stopAllActiveNodes();
+      renderTrackList();
+    };
+
+    document.getElementById('btnSetA').onclick = () => { loopA = pauseOffset; updateLoopUI(); };
+    document.getElementById('btnSetB').onclick = () => { loopB = pauseOffset; updateLoopUI(); };
+    document.getElementById('btnClearLoop').onclick = () => { loopA = null; loopB = null; updateLoopUI(); };
+
+    function updateLoopUI() {
+      const status = document.getElementById('loopStatus');
+      if (loopA !== null || loopB !== null) {
+        status.textContent = `Loop: ${loopA !== null ? formatTime(loopA) : '00:00'} - ${loopB !== null ? formatTime(loopB) : 'End'}`;
+      } else {
+        status.textContent = 'Loop: Off';
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !btnPlay.disabled && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        btnPlay.click();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      drawTimeline(pauseOffset);
+    });
+
+    drawTimeline(0);
+  </script>
+</body>
+</html>
